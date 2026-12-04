@@ -1,0 +1,391 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account metadata isolated per user UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "lastLoginAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Trusted administrator grant document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "ClassInquiry": {
+      "title": "ClassInquiry",
+      "description": "Baking class inquiry submitted by a verified user and managed by studio admins.",
+      "type": "object",
+      "properties": {
+        "inquiryNumber": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 32,
+          "pattern": "^CL-[0-9]{4}-[0-9]{4}$"
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "applicantName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 30
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "classType": {
+          "type": "string",
+          "enum": ["원데이 클래스 (개인/지인)", "쌀 베이킹 과정", "쌀 구움과자 과정"]
+        },
+        "preferredDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "groupSize": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "adminMemo": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["문의 완료", "일정 조율 중", "수업 확정", "수강 완료", "취소"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "inquiryNumber",
+        "authorUid",
+        "applicantName",
+        "phone",
+        "email",
+        "classType",
+        "preferredDate",
+        "groupSize",
+        "notes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BakeryProduct": {
+      "title": "BakeryProduct",
+      "description": "Public storefront menu item managed by studio administrators.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "englishSubtitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": ["쌀 케이크", "쌀 빵", "쌀 디저트"]
+        },
+        "shortSpec": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "craftNote": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "leadTime": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "deliveryType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "imageAlt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "isGlutenFree": {
+          "type": "boolean"
+        },
+        "isVegan": {
+          "type": "boolean"
+        },
+        "isVisible": {
+          "type": "boolean"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "englishSubtitle",
+        "category",
+        "shortSpec",
+        "description",
+        "craftNote",
+        "leadTime",
+        "deliveryType",
+        "image",
+        "imageAlt",
+        "isVisible",
+        "sortOrder",
+        "updatedAt"
+      ]
+    },
+    "RecipeEntry": {
+      "title": "RecipeEntry",
+      "description": "Studio proprietary rice dessert recipe stored for administrator management.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "enum": ["새로운 요리", "연습 중", "요리 완료", "마스터"]
+        },
+        "storage": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "cost": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "recommendedPrice": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "coverImage": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "aiSummary": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "storage",
+        "cost",
+        "recommendedPrice",
+        "date",
+        "coverImage",
+        "content",
+        "sortOrder",
+        "updatedAt"
+      ]
+    },
+    "AtelierBlogPost": {
+      "title": "AtelierBlogPost",
+      "description": "Studio daily journal and baking blog entries managed by administrators.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["베이킹 일지", "클래스 스케치", "재료 이야기", "계절 단상"]
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 15000
+        },
+        "coverImage": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "publishedDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "category",
+        "summary",
+        "content",
+        "coverImage",
+        "authorName",
+        "publishedDate",
+        "isPublished",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profiles accessible only by the owner or an admin."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Administrator privilege registry readable and writable only by verified admins."
+    },
+    "/classInquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/ClassInquiry" },
+      "description": "Class inquiry records created by verified users; readable by owner or admin, manageable by admin."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/BakeryProduct" },
+      "description": "Publicly readable bakery catalog entries manageable exclusively by admins."
+    },
+    "/recipes/{recipeId}": {
+      "schema": { "$ref": "#/entities/RecipeEntry" },
+      "description": "Proprietary bakery recipe book entries accessible and manageable exclusively by studio admins."
+    },
+    "/blogPosts/{postId}": {
+      "schema": { "$ref": "#/entities/AtelierBlogPost" },
+      "description": "Atelier daily journal blog entries; published posts are publicly readable while drafts and all writes are restricted to studio admins."
+    }
+  }
+}

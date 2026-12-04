@@ -1,0 +1,6 @@
+{
+  "name": "우리하우스라은 — 쌀 디저트 & 통밀 공방",
+  "description": "순수 국내산 쌀 글루텐 프리 디저트와 비건을 위한 통밀빵을 당일 구워 전하는 우리하우스라은 공방(@urimday) 공식 웹사이트입니다.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
