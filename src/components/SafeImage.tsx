@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Wheat } from 'lucide-react';
 
 interface SafeImageProps {
@@ -8,8 +8,24 @@ interface SafeImageProps {
   fallbackLabel?: string;
 }
 
+function resolveAssetUrl(src: string): string {
+  if (!src) return src;
+  if (src.startsWith('http://') || src.startsWith('https://') || src.startsWith('data:')) {
+    return src;
+  }
+  const base = import.meta.env.BASE_URL || '/';
+  if (base !== '/' && src.startsWith('/') && !src.startsWith(base)) {
+    return `${base.replace(/\/$/, '')}${src}`;
+  }
+  return src;
+}
+
 export function SafeImage({ src, alt, className = '', fallbackLabel }: SafeImageProps) {
   const [hasError, setHasError] = useState(false);
+
+  useEffect(() => {
+    setHasError(false);
+  }, [src]);
 
   if (hasError) {
     return (
@@ -28,7 +44,7 @@ export function SafeImage({ src, alt, className = '', fallbackLabel }: SafeImage
 
   return (
     <img
-      src={src}
+      src={resolveAssetUrl(src)}
       alt={alt}
       referrerPolicy="no-referrer"
       onError={() => setHasError(true)}
