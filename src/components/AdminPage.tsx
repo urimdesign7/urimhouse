@@ -47,6 +47,7 @@ import {
   BAKERY_PRODUCTS,
   IMAGES,
   resolveProductImage,
+  STUDIO_INFO,
   type BakeryProduct,
   type ClassInquiryStatus,
   type ClassTypeOption,
@@ -920,9 +921,14 @@ export function AdminPage({ onBackToStorefront }: AdminPageProps) {
             <button
               type="button"
               onClick={onBackToStorefront}
-              className="font-serif text-lg font-semibold text-[#1C1917] hover:text-[#3A5A40] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 font-serif text-lg font-semibold text-[#1C1917] hover:text-[#3A5A40] transition-colors cursor-pointer"
             >
-              우림하우스
+              <SafeImage
+                src={STUDIO_INFO.logoImage}
+                alt="우림하우스 로고"
+                className="w-8 h-8 rounded-full object-contain bg-white border border-[#E7E5E0] p-1 shrink-0"
+              />
+              <span>우림하우스</span>
             </button>
             <ChevronRight className="w-4 h-4 text-[#A8A29E]" aria-hidden="true" />
             <span className="text-[#57534E] font-medium">관리페이지</span>
@@ -982,9 +988,14 @@ export function AdminPage({ onBackToStorefront }: AdminPageProps) {
             <button
               type="button"
               onClick={onBackToStorefront}
-              className="font-serif text-lg font-semibold text-[#1C1917] hover:text-[#3A5A40] whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-2 font-serif text-lg font-semibold text-[#1C1917] hover:text-[#3A5A40] whitespace-nowrap cursor-pointer"
             >
-              우림하우스
+              <SafeImage
+                src={STUDIO_INFO.logoImage}
+                alt="우림하우스 로고"
+                className="w-8 h-8 rounded-full object-contain bg-white border border-[#E7E5E0] p-1 shrink-0"
+              />
+              <span>우림하우스</span>
             </button>
             <ChevronRight className="w-4 h-4 text-[#A8A29E] shrink-0" aria-hidden="true" />
             <span className="text-[#57534E] font-medium truncate">내 클래스 문의</span>
@@ -1206,9 +1217,14 @@ export function AdminPage({ onBackToStorefront }: AdminPageProps) {
           <button
             type="button"
             onClick={onBackToStorefront}
-            className="font-serif text-lg font-semibold text-[#1C1917] hover:text-[#3A5A40] whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center gap-2 font-serif text-lg font-semibold text-[#1C1917] hover:text-[#3A5A40] whitespace-nowrap cursor-pointer"
           >
-            우림하우스
+            <SafeImage
+              src={STUDIO_INFO.logoImage}
+              alt="우림하우스 로고"
+              className="w-8 h-8 rounded-full object-contain bg-white border border-[#E7E5E0] p-1 shrink-0"
+            />
+            <span>우림하우스</span>
           </button>
           <ChevronRight className="w-4 h-4 text-[#A8A29E] shrink-0" aria-hidden="true" />
           <span className="font-medium text-[#3A5A40] whitespace-nowrap">공방 관리페이지</span>

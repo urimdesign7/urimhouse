@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { LayoutDashboard, Menu, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { STUDIO_INFO } from '../data/bakeryData';
+import { SafeImage } from './SafeImage';
 
 interface NavbarProps {
   onReserveClick: () => void;
@@ -33,12 +34,17 @@ export function Navbar({ onReserveClick, onAdminClick }: NavbarProps) {
   return (
     <header className="sticky top-0 z-40 bg-[#FAF9F6]/95 backdrop-blur-sm border-b border-[#E7E5E0]">
       <div className="max-w-[1200px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-8">
-        {/* Zone 1: Single-line Brand Wordmark */}
+        {/* Zone 1: Brand Logo + Single-line Wordmark */}
         <a
           href="#top"
-          className="font-serif text-xl font-semibold tracking-tight text-[#1C1917] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3A5A40]"
+          className="inline-flex items-center gap-2.5 font-serif text-xl font-semibold tracking-tight text-[#1C1917] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3A5A40]"
         >
-          우림하우스
+          <SafeImage
+            src={STUDIO_INFO.logoImage}
+            alt="우림하우스 로고"
+            className="w-9 h-9 rounded-full object-contain bg-white border border-[#E7E5E0] p-1 shrink-0"
+          />
+          <span>우림하우스</span>
         </a>
 
         {/* Zone 2: 5 concise single-line text links */}

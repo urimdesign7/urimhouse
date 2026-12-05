@@ -431,9 +431,16 @@ export default function App() {
         <div className="max-w-[1200px] mx-auto px-5 sm:px-8">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-[#292524]">
             <div className="md:col-span-5">
-              <p className="font-serif text-xl font-semibold text-white">
-                {STUDIO_INFO.brandName}
-              </p>
+              <div className="flex items-center gap-3">
+                <SafeImage
+                  src={STUDIO_INFO.logoImage}
+                  alt="우림하우스 로고"
+                  className="w-10 h-10 rounded-full object-contain bg-white p-1 shrink-0"
+                />
+                <p className="font-serif text-xl font-semibold text-white">
+                  {STUDIO_INFO.brandName}
+                </p>
+              </div>
               <p className="mt-2 text-sm text-[#A8A29E] leading-relaxed max-w-sm">
                 {STUDIO_INFO.atelierSubname} — 순수 국내산 쌀 글루텐 프리 디저트와 비건 통밀빵을 당일 구워 전합니다.
               </p>

@@ -109,6 +109,7 @@ export const STUDIO_INFO = {
   brandName: '우림하우스',
   atelierSubname: '쌀 브레드 & 쌀 구움과자',
   englishName: 'Urim House',
+  logoImage: '/assets/aistudio/channels4_profile_e156bd9a.jpg',
   instagramHandle: '@urimday',
   instagramUrl: 'https://www.instagram.com/urimday/',
   youtubeHandle: '@urimhouse',
