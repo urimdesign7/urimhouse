@@ -22,6 +22,9 @@
 6. **AtelierBlogPost (`/blogPosts/{postId}`)**:
    - Atelier daily journal blog posts (`title`, `category`, `summary`, `content`, `coverImage`, `authorName`, `publishedDate`, `isPublished`, `sortOrder`).
    - Published posts (`isPublished == true`) are publicly readable (`get`, `list`); drafts (`isPublished == false`) and all writes (`create`, `update`, `delete`) are strictly restricted to `isAdmin()`, with `createdAt` immutable and `updatedAt == request.time`.
+7. **SiteVisit (`/siteVisits/{visitId}`)**:
+   - Privacy-safe storefront visit and traffic referrer logs (`visitDate`, `visitMonth`, `sourceCategory`, `referrerHost`, `referrerUrl`, `utmSource`, `utmMedium`, `utmCampaign`, `landingPath`, `deviceType`, `createdAt`). Contains zero PII.
+   - Publicly append-only on `create` with strict schema/size/enum bounds and server-enforced `createdAt == request.time`. Updates are completely disabled (`allow update: if false;`), and all reads (`get`, `list`) and deletions (`delete`) are strictly restricted to `isAdmin()`.
 
 ## 2. Adversarial "Dirty Dozen" Payloads (Expected: PERMISSION_DENIED)
 1. **Unauthenticated Inquiry Create**: Create `/classInquiries/inq1` with `request.auth == null`.

@@ -165,6 +165,32 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidSiteVisit(data) {
+      return data.keys().hasAll([
+          'visitDate', 'visitMonth', 'sourceCategory', 'referrerHost', 'referrerUrl',
+          'utmSource', 'utmMedium', 'utmCampaign', 'landingPath', 'deviceType', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'visitDate', 'visitMonth', 'sourceCategory', 'referrerHost', 'referrerUrl',
+          'utmSource', 'utmMedium', 'utmCampaign', 'landingPath', 'deviceType', 'createdAt'
+        ]) &&
+        data.visitDate is string && data.visitDate.size() == 10 &&
+        data.visitDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.visitMonth is string && data.visitMonth.size() == 7 &&
+        data.visitMonth.matches('^[0-9]{4}-[0-9]{2}$') &&
+        data.sourceCategory is string && data.sourceCategory in [
+          '직접 접속', '네이버', '구글', '인스타그램', '유튜브', '카카오', '다음', '기타 외부 유입'
+        ] &&
+        data.referrerHost is string && data.referrerHost.size() >= 1 && data.referrerHost.size() <= 150 &&
+        data.referrerUrl is string && data.referrerUrl.size() <= 500 &&
+        data.utmSource is string && data.utmSource.size() <= 80 &&
+        data.utmMedium is string && data.utmMedium.size() <= 80 &&
+        data.utmCampaign is string && data.utmCampaign.size() <= 100 &&
+        data.landingPath is string && data.landingPath.size() >= 1 && data.landingPath.size() <= 200 &&
+        data.deviceType is string && data.deviceType in ['모바일', '태블릿', 'PC'] &&
+        data.createdAt is timestamp;
+    }
+
     // 4. Collection Rules
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
@@ -278,6 +304,16 @@ service cloud.firestore {
           'authorName', 'publishedDate', 'isPublished', 'sortOrder', 'updatedAt'
         ]);
       allow delete: if isValidId(postId) && isAdmin();
+    }
+
+    match /siteVisits/{visitId} {
+      allow get: if isValidId(visitId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(visitId) &&
+        isValidSiteVisit(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(visitId) && isAdmin();
     }
   }
 }

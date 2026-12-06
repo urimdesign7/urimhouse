@@ -1,6 +1,14 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
+import {
+  collection,
+  doc,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+} from 'firebase/firestore';
 import {
   BAKERY_PRODUCTS,
   CRAFT_METRICS,
@@ -11,7 +19,7 @@ import {
   type BakeryProduct,
   type ProductCategory,
 } from './data/bakeryData';
-import { db, handleFirestoreError, OperationType } from './firebase';
+import { clampString, db, handleFirestoreError, OperationType } from './firebase';
 import { useAuth } from './contexts/AuthContext';
 import { Navbar } from './components/Navbar';
 import { SafeImage } from './components/SafeImage';
@@ -21,13 +29,14 @@ import { FaqSection } from './components/FaqSection';
 import { InstagramGallery } from './components/InstagramGallery';
 import { LoginModal } from './components/LoginModal';
 import { AdminPage } from './components/AdminPage';
+import { recordSiteVisitOnce } from './utils/visitTracker';
 
 type FilterTab = '전체' | ProductCategory;
 
 const FILTER_TABS: FilterTab[] = ['전체', '쌀 케이크', '쌀 빵', '쌀 디저트'];
 
 export default function App() {
-  const { user } = useAuth();
+  const { user, isAdmin, authReady } = useAuth();
   const [view, setView] = useState<'storefront' | 'admin'>('storefront');
   const [loginModalOpen, setLoginModalOpen] = useState(false);
 
@@ -38,6 +47,11 @@ export default function App() {
     name: string;
   } | null>(null);
   const [firestoreProducts, setFirestoreProducts] = useState<BakeryProduct[] | null>(null);
+  const [firestoreProductIds, setFirestoreProductIds] = useState<string[] | null>(null);
+
+  useEffect(() => {
+    void recordSiteVisitOnce();
+  }, []);
 
   useEffect(() => {
     const q = query(collection(db, 'products'), orderBy('sortOrder', 'asc'));
@@ -46,10 +60,13 @@ export default function App() {
       (snapshot) => {
         if (snapshot.empty) {
           setFirestoreProducts(null);
+          setFirestoreProductIds(null);
           return;
         }
+        const ids: string[] = [];
         const visibleProducts: BakeryProduct[] = [];
         snapshot.docs.forEach((d) => {
+          ids.push(d.id);
           const data = d.data() as BakeryProduct & { isVisible?: boolean };
           if (data.isVisible !== false) {
             visibleProducts.push({
@@ -69,6 +86,7 @@ export default function App() {
             });
           }
         });
+        setFirestoreProductIds(ids);
         setFirestoreProducts(visibleProducts);
       },
       (error) => {
@@ -78,6 +96,48 @@ export default function App() {
 
     return () => unsub();
   }, []);
+
+  useEffect(() => {
+    if (!authReady || !isAdmin || !user || !firestoreProductIds) return;
+    if (firestoreProductIds.includes('rice-dacquoise')) return;
+    let alreadySynced = false;
+    try {
+      alreadySynced = localStorage.getItem('urim_sync_rice_dacquoise_v1') === '1';
+    } catch {
+      alreadySynced = false;
+    }
+    if (alreadySynced) return;
+
+    const item = BAKERY_PRODUCTS.find((p) => p.id === 'rice-dacquoise');
+    if (!item) return;
+
+    try {
+      localStorage.setItem('urim_sync_rice_dacquoise_v1', '1');
+    } catch {
+      // Ignore storage restrictions
+    }
+
+    const sortOrder = Math.min(1000, Math.max(1, BAKERY_PRODUCTS.length));
+    void setDoc(doc(db, 'products', item.id), {
+      name: clampString(item.name, 80),
+      englishSubtitle: clampString(item.englishSubtitle, 100),
+      category: item.category,
+      shortSpec: clampString(item.shortSpec, 120),
+      description: clampString(item.description, 500),
+      craftNote: clampString(item.craftNote, 200),
+      leadTime: clampString(item.leadTime, 80),
+      deliveryType: clampString(item.deliveryType, 80),
+      image: clampString(item.image, 300),
+      imageAlt: clampString(item.imageAlt, 200),
+      isGlutenFree: Boolean(item.isGlutenFree),
+      isVegan: Boolean(item.isVegan),
+      isVisible: true,
+      sortOrder,
+      updatedAt: serverTimestamp(),
+    }).catch((error) => {
+      handleFirestoreError(error, OperationType.WRITE, `products/${item.id}`);
+    });
+  }, [authReady, isAdmin, user, firestoreProductIds]);
 
   if (view === 'admin') {
     return (

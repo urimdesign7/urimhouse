@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   Calendar,
   Check,
-  Database,
   Edit3,
   Eye,
   EyeOff,
@@ -80,7 +79,6 @@ export function AtelierBlogTab({
 }: AtelierBlogTabProps) {
   const [firestorePosts, setFirestorePosts] = useState<FirestoreBlogPost[]>([]);
   const [loading, setLoading] = useState(true);
-  const [seeding, setSeeding] = useState(false);
 
   const [categoryFilter, setCategoryFilter] = useState<'전체' | BlogCategory>('전체');
   const [searchQuery, setSearchQuery] = useState('');
@@ -187,20 +185,6 @@ export function AtelierBlogTab({
       });
     }
     await batch.commit();
-  };
-
-  const handleSeedAll = async () => {
-    setSeeding(true);
-    try {
-      await seedInitialPosts();
-      onNotifySuccess(
-        `공방의 하루 기본 일지 ${INITIAL_ATELIER_BLOG_POSTS.length}편이 데이터베이스에 저장되었습니다.`
-      );
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, 'blogPosts');
-    } finally {
-      setSeeding(false);
-    }
   };
 
   const openNewForm = () => {
@@ -346,17 +330,6 @@ export function AtelierBlogTab({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {!hasSeededInDb && !loading && (
-            <button
-              type="button"
-              disabled={seeding}
-              onClick={() => void handleSeedAll()}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-medium text-[#1C1917] bg-[#F3F1EC] hover:bg-[#E7E5E0] border border-[#D6D3D1] rounded-lg transition-colors cursor-pointer"
-            >
-              <Database className="w-3.5 h-3.5 text-[#3A5A40]" aria-hidden="true" />
-              <span>{seeding ? '저장 중...' : '기본 일지 4편 DB 저장'}</span>
-            </button>
-          )}
           <button
             type="button"
             onClick={openNewForm}

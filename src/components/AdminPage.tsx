@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
+  BarChart3,
   BookOpen,
   Calendar,
   Check,
@@ -25,6 +26,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getCountFromServer,
   onSnapshot,
   orderBy,
   query,
@@ -56,6 +58,7 @@ import {
 import { SafeImage } from './SafeImage';
 import { RecipeBookTab } from './RecipeBookTab';
 import { AtelierBlogTab } from './AtelierBlogTab';
+import { TrafficStatsTab } from './TrafficStatsTab';
 import { INITIAL_RECIPE_BOOK } from '../data/recipeBookData';
 import { INITIAL_ATELIER_BLOG_POSTS } from '../data/atelierBlogData';
 import { NOTION_ORDER_BOARD_INQUIRIES } from '../data/notionOrdersData';
@@ -64,7 +67,7 @@ interface AdminPageProps {
   onBackToStorefront: () => void;
 }
 
-type AdminTab = 'inquiries' | 'products' | 'recipes' | 'blog' | 'admins';
+type AdminTab = 'inquiries' | 'products' | 'recipes' | 'blog' | 'stats' | 'admins';
 
 interface FirestoreInquiry {
   id: string;
@@ -142,6 +145,7 @@ const IMAGE_PRESETS: { label: string; value: string }[] = [
   { label: '쌀 마들렌', value: IMAGES.riceMadeleine },
   { label: '라이스 갈레트 브루통', value: IMAGES.galetteBretonne },
   { label: '아몬드 쌀 쿠키', value: IMAGES.almondRiceCookie },
+  { label: '쌀 다쿠아즈', value: IMAGES.riceDacquoise },
   { label: '공방 반죽/스토리', value: IMAGES.atelierStory },
 ];
 
@@ -215,6 +219,7 @@ export function AdminPage({ onBackToStorefront }: AdminPageProps) {
 
   const [activeTab, setActiveTab] = useState<AdminTab>('inquiries');
   const [blogPostsCount, setBlogPostsCount] = useState(INITIAL_ATELIER_BLOG_POSTS.length);
+  const [siteVisitsCount, setSiteVisitsCount] = useState<number | null>(null);
   const [statusFeedback, setStatusFeedback] = useState<string | null>(null);
   const [errorFeedback, setErrorFeedback] = useState<string | null>(null);
 
@@ -351,6 +356,14 @@ export function AdminPage({ onBackToStorefront }: AdminPageProps) {
           handleFirestoreError(error, OperationType.LIST, 'users');
         }
       );
+
+      void getCountFromServer(collection(db, 'siteVisits'))
+        .then((snap) => {
+          setSiteVisitsCount(snap.data().count);
+        })
+        .catch(() => {
+          // Detailed error surfaced if admin opens TrafficStatsTab
+        });
 
       return () => {
         unsubInq();
@@ -710,6 +723,72 @@ export function AdminPage({ onBackToStorefront }: AdminPageProps) {
     () => products.filter((p) => resolveProductImage(p.id, p.image) !== p.image),
     [products]
   );
+
+  const missingBuiltinProducts = useMemo(() => {
+    if (products.length === 0) return [];
+    return BAKERY_PRODUCTS.filter((b) => !products.some((p) => p.id === b.id));
+  }, [products]);
+
+  const handleSyncMissingBuiltinProducts = async (silent = false) => {
+    if (missingBuiltinProducts.length === 0) return;
+    setSeedingProducts(true);
+    try {
+      const batch = writeBatch(db);
+      missingBuiltinProducts.forEach((item) => {
+        const index = BAKERY_PRODUCTS.findIndex((b) => b.id === item.id);
+        batch.set(doc(db, 'products', item.id), {
+          name: clampString(item.name, 80),
+          englishSubtitle: clampString(item.englishSubtitle, 100),
+          category: item.category,
+          shortSpec: clampString(item.shortSpec, 120),
+          description: clampString(item.description, 500),
+          craftNote: clampString(item.craftNote, 200),
+          leadTime: clampString(item.leadTime, 80),
+          deliveryType: clampString(item.deliveryType, 80),
+          image: clampString(item.image, 300),
+          imageAlt: clampString(item.imageAlt, 200),
+          isGlutenFree: Boolean(item.isGlutenFree),
+          isVegan: Boolean(item.isVegan),
+          isVisible: true,
+          sortOrder: index >= 0 ? index + 1 : products.length + 1,
+          updatedAt: serverTimestamp(),
+        });
+      });
+      await batch.commit();
+      try {
+        localStorage.setItem('urim_sync_rice_dacquoise_v1', '1');
+      } catch {
+        // Ignore storage restrictions
+      }
+      if (!silent) {
+        notifySuccess(
+          `신규 기본 메뉴 ${missingBuiltinProducts.length}종이 공방 카탈로그 DB에 추가되었습니다.`
+        );
+      }
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, 'products');
+    } finally {
+      setSeedingProducts(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!authReady || adminCheckLoading || !isAdmin || !user || productsLoading) return;
+    if (!missingBuiltinProducts.some((p) => p.id === 'rice-dacquoise')) return;
+    let alreadySynced = false;
+    try {
+      alreadySynced = localStorage.getItem('urim_sync_rice_dacquoise_v1') === '1';
+    } catch {
+      alreadySynced = false;
+    }
+    if (alreadySynced) return;
+    try {
+      localStorage.setItem('urim_sync_rice_dacquoise_v1', '1');
+    } catch {
+      // Ignore storage restrictions
+    }
+    void handleSyncMissingBuiltinProducts(true);
+  }, [authReady, adminCheckLoading, isAdmin, user, productsLoading, missingBuiltinProducts]);
 
   const handleSyncBuiltinImages = async () => {
     if (staleBuiltinProducts.length === 0) return;
@@ -1319,6 +1398,26 @@ export function AdminPage({ onBackToStorefront }: AdminPageProps) {
                 <span>공방의 하루</span>
               </span>
               <span className="text-xs tabular-nums opacity-80">{blogPostsCount}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('stats')}
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 text-sm font-medium rounded-lg transition-colors cursor-pointer ${
+                activeTab === 'stats'
+                  ? 'bg-[#3A5A40] text-white'
+                  : 'text-[#44403C] hover:bg-[#F3F1EC]'
+              }`}
+            >
+              <span className="flex items-center gap-2.5">
+                <BarChart3 className="w-4 h-4" aria-hidden="true" />
+                <span>접속 통계</span>
+              </span>
+              {siteVisitsCount !== null && (
+                <span className="text-xs tabular-nums opacity-80">
+                  {siteVisitsCount.toLocaleString('ko-KR')}
+                </span>
+              )}
             </button>
 
             <button
@@ -2056,6 +2155,18 @@ export function AdminPage({ onBackToStorefront }: AdminPageProps) {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5">
+                  {missingBuiltinProducts.length > 0 && (
+                    <button
+                      type="button"
+                      disabled={seedingProducts}
+                      onClick={() => void handleSyncMissingBuiltinProducts(false)}
+                      className="px-4 py-2.5 text-xs font-medium text-[#1C1917] bg-[#F3F1EC] hover:bg-[#E7E5E0] border border-[#D6D3D1] rounded-lg transition-colors cursor-pointer"
+                    >
+                      {seedingProducts
+                        ? '추가 중...'
+                        : `신규 메뉴 DB 추가 (${missingBuiltinProducts.length}종)`}
+                    </button>
+                  )}
                   {staleBuiltinProducts.length > 0 && (
                     <button
                       type="button"
@@ -2073,7 +2184,9 @@ export function AdminPage({ onBackToStorefront }: AdminPageProps) {
                       onClick={() => void handleSeedDefaultProducts()}
                       className="px-4 py-2.5 text-xs font-medium text-[#1C1917] bg-[#F3F1EC] hover:bg-[#E7E5E0] border border-[#D6D3D1] rounded-lg transition-colors cursor-pointer"
                     >
-                      {seedingProducts ? '불러오는 중...' : '기본 메뉴 12종 불러오기'}
+                      {seedingProducts
+                        ? '불러오는 중...'
+                        : `기본 메뉴 ${BAKERY_PRODUCTS.length}종 불러오기`}
                     </button>
                   )}
                   <button
@@ -2097,7 +2210,7 @@ export function AdminPage({ onBackToStorefront }: AdminPageProps) {
                     데이터베이스에 등록된 메뉴가 아직 없습니다
                   </p>
                   <p className="text-sm text-[#57534E] max-w-md mx-auto">
-                    현재 홈페이지에는 기본 메뉴 12종이 표시되고 있습니다. 위의 &lsquo;기본 메뉴 12종 불러오기&rsquo; 버튼을 누르면 기존 메뉴를 데이터베이스로 가져와 바로 편집·순서 변경을 하실 수 있습니다.
+                    현재 홈페이지에는 기본 메뉴 {BAKERY_PRODUCTS.length}종이 표시되고 있습니다. 위의 &lsquo;기본 메뉴 {BAKERY_PRODUCTS.length}종 불러오기&rsquo; 버튼을 누르면 기존 메뉴를 데이터베이스로 가져와 바로 편집·순서 변경을 하실 수 있습니다.
                   </p>
                 </div>
               ) : (
@@ -2500,6 +2613,15 @@ export function AdminPage({ onBackToStorefront }: AdminPageProps) {
               onNotifySuccess={notifySuccess}
               onNotifyError={notifyError}
               onCountChange={setBlogPostsCount}
+            />
+          )}
+
+          {/* TAB 2.7: TRAFFIC ANALYTICS ("접속 통계") */}
+          {activeTab === 'stats' && (
+            <TrafficStatsTab
+              onNotifySuccess={notifySuccess}
+              onNotifyError={notifyError}
+              onTotalCountChange={setSiteVisitsCount}
             />
           )}
 

@@ -523,328 +523,334 @@ export function RecipeBookTab({ onNotifySuccess, onNotifyError }: RecipeBookTabP
         </div>
       )}
 
-      {/* Recipe Detail Modal */}
-      {selectedRecipe && (
+      {/* Unified Recipe Detail / In-Place Edit Modal */}
+      {(selectedRecipe || editingRecipe) && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#1C1917]/60 backdrop-blur-[2px]"
           onClick={() => {
-            setSelectedRecipe(null);
-            setConfirmDeleteId(null);
+            if (editingRecipe) {
+              setEditingRecipe(null);
+            } else {
+              setSelectedRecipe(null);
+              setConfirmDeleteId(null);
+            }
           }}
         >
           <div
             className="w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-[#FAF9F6] border border-[#E7E5E0] rounded-2xl shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="sticky top-0 z-10 bg-[#FAF9F6]/95 backdrop-blur-sm border-b border-[#E7E5E0] px-6 py-4 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <span className="text-xs font-medium text-[#3A5A40] tabular-nums shrink-0">
-                  #{String(selectedRecipe.sortOrder).padStart(2, '0')}
-                </span>
-                <h3 className="font-serif text-lg sm:text-xl font-semibold text-[#1C1917] truncate">
-                  {selectedRecipe.title}
-                </h3>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => openEditForm(selectedRecipe)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#3A5A40] hover:bg-[#2D4732] rounded-lg cursor-pointer"
-                >
-                  <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>편집</span>
-                </button>
-
-                {confirmDeleteId === selectedRecipe.id ? (
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => void handleDeleteRecipe(selectedRecipe.id)}
-                      className="px-2.5 py-1.5 text-xs font-medium text-white bg-[#991B1B] rounded-lg cursor-pointer"
-                    >
-                      삭제 확인
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDeleteId(null)}
-                      className="px-2.5 py-1.5 text-xs font-medium text-[#57534E] bg-[#F3F1EC] rounded-lg cursor-pointer"
-                    >
-                      취소
-                    </button>
+            {editingRecipe ? (
+              <>
+                <div className="sticky top-0 z-10 bg-[#FAF9F6]/95 backdrop-blur-sm border-b border-[#E7E5E0] px-6 py-4 flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {!isNewRecipe && (
+                      <span className="text-xs font-medium text-[#3A5A40] tabular-nums shrink-0">
+                        #{String(editingRecipe.sortOrder).padStart(2, '0')}
+                      </span>
+                    )}
+                    <h3 className="font-serif text-lg sm:text-xl font-semibold text-[#1C1917] truncate">
+                      {isNewRecipe ? '새 레시피 등록' : `${editingRecipe.title || '레시피'} 수정`}
+                    </h3>
                   </div>
-                ) : (
                   <button
                     type="button"
-                    onClick={() => setConfirmDeleteId(selectedRecipe.id)}
-                    aria-label="레시피 삭제"
-                    className="p-2 text-[#78716C] hover:text-[#991B1B] rounded-lg hover:bg-[#FEF2F2] cursor-pointer"
+                    onClick={() => setEditingRecipe(null)}
+                    aria-label={selectedRecipe ? '수정 취소하고 보기로 돌아가기' : '닫기'}
+                    className="w-8 h-8 rounded-full bg-white border border-[#E7E5E0] flex items-center justify-center cursor-pointer shrink-0"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <X className="w-4 h-4" />
                   </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedRecipe(null);
-                    setConfirmDeleteId(null);
-                  }}
-                  aria-label="레시피 닫기"
-                  className="w-8 h-8 rounded-full bg-white border border-[#E7E5E0] flex items-center justify-center cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="p-6 sm:p-8 space-y-6">
-              {selectedRecipe.coverImage && (
-                <div className="aspect-[16/10] rounded-xl overflow-hidden bg-[#F3F1EC] border border-[#E7E5E0]">
-                  <SafeImage
-                    src={selectedRecipe.coverImage}
-                    alt={selectedRecipe.title}
-                    fallbackLabel={selectedRecipe.title}
-                    className="w-full h-full object-cover"
-                  />
                 </div>
-              )}
 
-              {/* Properties Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-white border border-[#E7E5E0] rounded-xl p-4 text-xs">
-                <div>
-                  <p className="text-[#78716C]">보관방법</p>
-                  <p className="font-medium text-[#1C1917] mt-1">
-                    {selectedRecipe.storage || '-'}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[#78716C]">원가</p>
-                  <p className="font-medium text-[#1C1917] mt-1 tabular-nums">
-                    {selectedRecipe.cost || '-'}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[#78716C]">추천단가</p>
-                  <p className="font-medium text-[#1C1917] mt-1 tabular-nums">
-                    {selectedRecipe.recommendedPrice || '-'}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[#78716C]">기록일</p>
-                  <p className="font-medium text-[#1C1917] mt-1 tabular-nums flex items-center gap-1">
-                    <Calendar className="w-3.5 h-3.5 text-[#3A5A40]" aria-hidden="true" />
-                    <span>{selectedRecipe.date || '-'}</span>
-                  </p>
-                </div>
-              </div>
-
-              {/* Recipe Body */}
-              <div className="bg-white border border-[#E7E5E0] rounded-xl p-6">
-                {selectedRecipe.content ? (
-                  <RecipeContentRenderer content={selectedRecipe.content} />
-                ) : (
-                  <p className="text-sm text-[#78716C]">
-                    아직 작성된 레시피 본문이 없습니다. 상단의 &lsquo;편집&rsquo; 버튼을 눌러 내용을 채워보세요.
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Recipe Create / Edit Modal */}
-      {editingRecipe && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1C1917]/60 backdrop-blur-[2px]"
-          onClick={() => setEditingRecipe(null)}
-        >
-          <div
-            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-[#FAF9F6] border border-[#E7E5E0] rounded-2xl p-6 sm:p-8 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#E7E5E0]">
-              <h3 className="font-serif text-xl font-semibold text-[#1C1917]">
-                {isNewRecipe ? '새 레시피 등록' : '레시피 수정'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setEditingRecipe(null)}
-                aria-label="닫기"
-                className="w-8 h-8 rounded-full bg-white border border-[#E7E5E0] flex items-center justify-center cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={(e) => void handleSaveRecipe(e)} className="mt-6 space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-[#1C1917] mb-1">
-                  레시피 제목 *
-                </label>
-                <input
-                  type="text"
-                  required
-                  maxLength={100}
-                  value={editingRecipe.title}
-                  onChange={(e) =>
-                    setEditingRecipe({ ...editingRecipe, title: e.target.value })
-                  }
-                  className="w-full px-3 py-2 text-sm bg-white border border-[#E7E5E0] rounded-lg"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-[#1C1917] mb-1">
-                    정렬 순서
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={1000}
-                    value={editingRecipe.sortOrder}
-                    onChange={(e) =>
-                      setEditingRecipe({
-                        ...editingRecipe,
-                        sortOrder: Number(e.target.value),
-                      })
-                    }
-                    className="w-full px-3 py-2 text-sm bg-white border border-[#E7E5E0] rounded-lg tabular-nums"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-[#1C1917] mb-1">
-                    기록일
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={30}
-                    value={editingRecipe.date}
-                    onChange={(e) =>
-                      setEditingRecipe({ ...editingRecipe, date: e.target.value })
-                    }
-                    placeholder="2024-09-13"
-                    className="w-full px-3 py-2 text-sm bg-white border border-[#E7E5E0] rounded-lg tabular-nums"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-[#1C1917] mb-1">
-                    원가
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={100}
-                    value={editingRecipe.cost}
-                    onChange={(e) =>
-                      setEditingRecipe({ ...editingRecipe, cost: e.target.value })
-                    }
-                    className="w-full px-3 py-2 text-sm bg-white border border-[#E7E5E0] rounded-lg tabular-nums"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-[#1C1917] mb-1">
-                    추천단가
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={100}
-                    value={editingRecipe.recommendedPrice}
-                    onChange={(e) =>
-                      setEditingRecipe({
-                        ...editingRecipe,
-                        recommendedPrice: e.target.value,
-                      })
-                    }
-                    className="w-full px-3 py-2 text-sm bg-white border border-[#E7E5E0] rounded-lg tabular-nums"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[#1C1917] mb-1">
-                  보관방법
-                </label>
-                <input
-                  type="text"
-                  maxLength={300}
-                  value={editingRecipe.storage}
-                  onChange={(e) =>
-                    setEditingRecipe({ ...editingRecipe, storage: e.target.value })
-                  }
-                  placeholder="예: 냉동 2주 / 냉장 3일"
-                  className="w-full px-3 py-2 text-sm bg-white border border-[#E7E5E0] rounded-lg"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[#1C1917] mb-1">
-                  레시피 사진 경로
-                </label>
-                <div className="flex flex-wrap gap-1.5 mb-2 max-h-24 overflow-y-auto p-1 bg-[#F3F1EC] rounded-lg border border-[#E7E5E0]">
-                  {INITIAL_RECIPE_BOOK.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() =>
-                        setEditingRecipe({ ...editingRecipe, coverImage: item.coverImage })
+                <form onSubmit={(e) => void handleSaveRecipe(e)} className="p-6 sm:p-8 space-y-4">
+                  <div>
+                    <label className="block text-xs font-medium text-[#1C1917] mb-1">
+                      레시피 제목 *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={100}
+                      value={editingRecipe.title}
+                      onChange={(e) =>
+                        setEditingRecipe({ ...editingRecipe, title: e.target.value })
                       }
-                      className={`px-2 py-1 text-[11px] rounded border cursor-pointer ${
-                        editingRecipe.coverImage === item.coverImage
-                          ? 'bg-[#3A5A40] text-white border-[#3A5A40]'
-                          : 'bg-white text-[#57534E] border-[#E7E5E0]'
-                      }`}
+                      className="w-full px-3 py-2 text-sm bg-white border border-[#E7E5E0] rounded-lg"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-[#1C1917] mb-1">
+                        정렬 순서
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={1000}
+                        value={editingRecipe.sortOrder}
+                        onChange={(e) =>
+                          setEditingRecipe({
+                            ...editingRecipe,
+                            sortOrder: Number(e.target.value),
+                          })
+                        }
+                        className="w-full px-3 py-2 text-sm bg-white border border-[#E7E5E0] rounded-lg tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#1C1917] mb-1">
+                        기록일
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={30}
+                        value={editingRecipe.date}
+                        onChange={(e) =>
+                          setEditingRecipe({ ...editingRecipe, date: e.target.value })
+                        }
+                        placeholder="2024-09-13"
+                        className="w-full px-3 py-2 text-sm bg-white border border-[#E7E5E0] rounded-lg tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#1C1917] mb-1">
+                        원가
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={100}
+                        value={editingRecipe.cost}
+                        onChange={(e) =>
+                          setEditingRecipe({ ...editingRecipe, cost: e.target.value })
+                        }
+                        className="w-full px-3 py-2 text-sm bg-white border border-[#E7E5E0] rounded-lg tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#1C1917] mb-1">
+                        추천단가
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={100}
+                        value={editingRecipe.recommendedPrice}
+                        onChange={(e) =>
+                          setEditingRecipe({
+                            ...editingRecipe,
+                            recommendedPrice: e.target.value,
+                          })
+                        }
+                        className="w-full px-3 py-2 text-sm bg-white border border-[#E7E5E0] rounded-lg tabular-nums"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-[#1C1917] mb-1">
+                      보관방법
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={300}
+                      value={editingRecipe.storage}
+                      onChange={(e) =>
+                        setEditingRecipe({ ...editingRecipe, storage: e.target.value })
+                      }
+                      placeholder="예: 냉동 2주 / 냉장 3일"
+                      className="w-full px-3 py-2 text-sm bg-white border border-[#E7E5E0] rounded-lg"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-[#1C1917] mb-1">
+                      레시피 사진 경로
+                    </label>
+                    <div className="flex flex-wrap gap-1.5 mb-2 max-h-24 overflow-y-auto p-1 bg-[#F3F1EC] rounded-lg border border-[#E7E5E0]">
+                      {INITIAL_RECIPE_BOOK.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() =>
+                            setEditingRecipe({ ...editingRecipe, coverImage: item.coverImage })
+                          }
+                          className={`px-2 py-1 text-[11px] rounded border cursor-pointer ${
+                            editingRecipe.coverImage === item.coverImage
+                              ? 'bg-[#3A5A40] text-white border-[#3A5A40]'
+                              : 'bg-white text-[#57534E] border-[#E7E5E0]'
+                          }`}
+                        >
+                          {item.title}
+                        </button>
+                      ))}
+                    </div>
+                    <input
+                      type="text"
+                      maxLength={500}
+                      value={editingRecipe.coverImage}
+                      onChange={(e) =>
+                        setEditingRecipe({ ...editingRecipe, coverImage: e.target.value })
+                      }
+                      placeholder="/assets/recipes/recipe_01_0.png"
+                      className="w-full px-3 py-2 text-xs bg-white border border-[#E7E5E0] rounded-lg"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-[#1C1917] mb-1">
+                      재료 및 요리법 본문 (# 제목, ### 소제목, • / - 목록 지원)
+                    </label>
+                    <textarea
+                      rows={12}
+                      maxLength={10000}
+                      value={editingRecipe.content}
+                      onChange={(e) =>
+                        setEditingRecipe({ ...editingRecipe, content: e.target.value })
+                      }
+                      className="w-full px-3 py-2.5 text-sm bg-white border border-[#E7E5E0] rounded-lg font-sans leading-relaxed"
+                    />
+                  </div>
+
+                  <div className="pt-4 border-t border-[#E7E5E0] flex justify-end gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setEditingRecipe(null)}
+                      className="px-4 py-2.5 text-xs font-medium text-[#57534E] bg-[#F3F1EC] hover:bg-[#E7E5E0] rounded-lg cursor-pointer"
                     >
-                      {item.title}
+                      {selectedRecipe ? '보기 화면으로' : '취소'}
                     </button>
-                  ))}
-                </div>
-                <input
-                  type="text"
-                  maxLength={500}
-                  value={editingRecipe.coverImage}
-                  onChange={(e) =>
-                    setEditingRecipe({ ...editingRecipe, coverImage: e.target.value })
-                  }
-                  placeholder="/assets/recipes/recipe_01_0.png"
-                  className="w-full px-3 py-2 text-xs bg-white border border-[#E7E5E0] rounded-lg"
-                />
-              </div>
+                    <button
+                      type="submit"
+                      disabled={saving}
+                      className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-medium text-white bg-[#3A5A40] hover:bg-[#2D4732] rounded-lg cursor-pointer"
+                    >
+                      <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{saving ? '저장 중...' : '레시피 저장하기'}</span>
+                    </button>
+                  </div>
+                </form>
+              </>
+            ) : (
+              selectedRecipe && (
+                <>
+                  <div className="sticky top-0 z-10 bg-[#FAF9F6]/95 backdrop-blur-sm border-b border-[#E7E5E0] px-6 py-4 flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="text-xs font-medium text-[#3A5A40] tabular-nums shrink-0">
+                        #{String(selectedRecipe.sortOrder).padStart(2, '0')}
+                      </span>
+                      <h3 className="font-serif text-lg sm:text-xl font-semibold text-[#1C1917] truncate">
+                        {selectedRecipe.title}
+                      </h3>
+                    </div>
 
-              <div>
-                <label className="block text-xs font-medium text-[#1C1917] mb-1">
-                  재료 및 요리법 본문 (# 제목, ### 소제목, • / - 목록 지원)
-                </label>
-                <textarea
-                  rows={12}
-                  maxLength={10000}
-                  value={editingRecipe.content}
-                  onChange={(e) =>
-                    setEditingRecipe({ ...editingRecipe, content: e.target.value })
-                  }
-                  className="w-full px-3 py-2.5 text-sm bg-white border border-[#E7E5E0] rounded-lg font-sans leading-relaxed"
-                />
-              </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openEditForm(selectedRecipe)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#3A5A40] hover:bg-[#2D4732] rounded-lg cursor-pointer"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>편집</span>
+                      </button>
 
-              <div className="pt-4 border-t border-[#E7E5E0] flex justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => setEditingRecipe(null)}
-                  className="px-4 py-2.5 text-xs font-medium text-[#57534E] bg-[#F3F1EC] hover:bg-[#E7E5E0] rounded-lg cursor-pointer"
-                >
-                  취소
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-medium text-white bg-[#3A5A40] hover:bg-[#2D4732] rounded-lg cursor-pointer"
-                >
-                  <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{saving ? '저장 중...' : '레시피 저장하기'}</span>
-                </button>
-              </div>
-            </form>
+                      {confirmDeleteId === selectedRecipe.id ? (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteRecipe(selectedRecipe.id)}
+                            className="px-2.5 py-1.5 text-xs font-medium text-white bg-[#991B1B] rounded-lg cursor-pointer"
+                          >
+                            삭제 확인
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="px-2.5 py-1.5 text-xs font-medium text-[#57534E] bg-[#F3F1EC] rounded-lg cursor-pointer"
+                          >
+                            취소
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(selectedRecipe.id)}
+                          aria-label="레시피 삭제"
+                          className="p-2 text-[#78716C] hover:text-[#991B1B] rounded-lg hover:bg-[#FEF2F2] cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedRecipe(null);
+                          setConfirmDeleteId(null);
+                        }}
+                        aria-label="레시피 닫기"
+                        className="w-8 h-8 rounded-full bg-white border border-[#E7E5E0] flex items-center justify-center cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="p-6 sm:p-8 space-y-6">
+                    {selectedRecipe.coverImage && (
+                      <div className="aspect-[16/10] rounded-xl overflow-hidden bg-[#F3F1EC] border border-[#E7E5E0]">
+                        <SafeImage
+                          src={selectedRecipe.coverImage}
+                          alt={selectedRecipe.title}
+                          fallbackLabel={selectedRecipe.title}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )}
+
+                    {/* Properties Grid */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-white border border-[#E7E5E0] rounded-xl p-4 text-xs">
+                      <div>
+                        <p className="text-[#78716C]">보관방법</p>
+                        <p className="font-medium text-[#1C1917] mt-1">
+                          {selectedRecipe.storage || '-'}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[#78716C]">원가</p>
+                        <p className="font-medium text-[#1C1917] mt-1 tabular-nums">
+                          {selectedRecipe.cost || '-'}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[#78716C]">추천단가</p>
+                        <p className="font-medium text-[#1C1917] mt-1 tabular-nums">
+                          {selectedRecipe.recommendedPrice || '-'}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[#78716C]">기록일</p>
+                        <p className="font-medium text-[#1C1917] mt-1 tabular-nums flex items-center gap-1">
+                          <Calendar className="w-3.5 h-3.5 text-[#3A5A40]" aria-hidden="true" />
+                          <span>{selectedRecipe.date || '-'}</span>
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Recipe Body */}
+                    <div className="bg-white border border-[#E7E5E0] rounded-xl p-6">
+                      {selectedRecipe.content ? (
+                        <RecipeContentRenderer content={selectedRecipe.content} />
+                      ) : (
+                        <p className="text-sm text-[#78716C]">
+                          아직 작성된 레시피 본문이 없습니다. 상단의 &lsquo;편집&rsquo; 버튼을 눌러 내용을 채워보세요.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </>
+              )
+            )}
           </div>
         </div>
       )}

@@ -360,6 +360,85 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "SiteVisit": {
+      "title": "SiteVisit",
+      "description": "Privacy-safe storefront visit and traffic source event recorded once per browser session.",
+      "type": "object",
+      "properties": {
+        "visitDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "visitMonth": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "sourceCategory": {
+          "type": "string",
+          "enum": [
+            "직접 접속",
+            "네이버",
+            "구글",
+            "인스타그램",
+            "유튜브",
+            "카카오",
+            "다음",
+            "기타 외부 유입"
+          ]
+        },
+        "referrerHost": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "referrerUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "utmSource": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "utmMedium": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "utmCampaign": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "landingPath": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "deviceType": {
+          "type": "string",
+          "enum": ["모바일", "태블릿", "PC"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "visitDate",
+        "visitMonth",
+        "sourceCategory",
+        "referrerHost",
+        "referrerUrl",
+        "utmSource",
+        "utmMedium",
+        "utmCampaign",
+        "landingPath",
+        "deviceType",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -386,6 +465,10 @@
     "/blogPosts/{postId}": {
       "schema": { "$ref": "#/entities/AtelierBlogPost" },
       "description": "Atelier daily journal blog entries; published posts are publicly readable while drafts and all writes are restricted to studio admins."
+    },
+    "/siteVisits/{visitId}": {
+      "schema": { "$ref": "#/entities/SiteVisit" },
+      "description": "Privacy-safe storefront visit and referrer records; append-only creation on visit, readable and deletable exclusively by admins."
     }
   }
 }

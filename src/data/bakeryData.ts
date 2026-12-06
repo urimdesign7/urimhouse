@@ -84,6 +84,7 @@ export const IMAGES = {
   riceEggTart: '/src/assets/images/rice_egg_tart_studio_1796344089528.jpg',
   riceMorningRolls: '/src/assets/images/rice_morning_rolls_studio_1796345329154.jpg',
   classicCreamCake: '/src/assets/images/classic_cream_cake_studio_1796345677808.jpg',
+  riceDacquoise: '/src/assets/images/rice_dacquoise_studio_1796522462506.jpg',
 };
 
 const UPDATED_BUILTIN_IMAGES: Record<string, { stale: string; next: string }> = {
@@ -326,6 +327,22 @@ export const BAKERY_PRODUCTS: BakeryProduct[] = [
     image: IMAGES.almondRiceCookie,
     imageAlt: '우드 보드 위 식힘망에 정갈하게 놓인 아몬드 쌀 쿠키',
     isGlutenFree: true,
+  },
+  {
+    id: 'rice-dacquoise',
+    name: '쌀 다쿠아즈',
+    englishSubtitle: 'Chewy Rice Dacquoise',
+    category: '쌀 디저트',
+    shortSpec: '10개입 1 Set',
+    description:
+      '밀가루 없이 100% 국내산 쌀가루와 아몬드 분말로 구워 겉은 바삭하고 속은 폭신 쫀득한 다쿠아즈 시트에 말차·인절미 흑임자·다크초코 등 깊은 풍미의 버터크림을 듬뿍 채운 수제 쌀 디저트입니다.',
+    craftNote: '폭신한 쌀 머랭 시트 · 다채로운 필링 크림 샌드 비법',
+    leadTime: '상시 클래스 문의 가능',
+    deliveryType: '원데이 · 구움과자 클래스',
+    image: IMAGES.riceDacquoise,
+    imageAlt: '우드 트레이 위에 말차, 흑임자 인절미, 초코 크림이 듬뿍 파이핑된 수제 쌀 다쿠아즈 세트',
+    isGlutenFree: true,
+    isFeatured: true,
   },
 ];
 
