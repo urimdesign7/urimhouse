@@ -11,6 +11,7 @@ import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { INSTAGRAM_POSTS, STUDIO_INFO, type InstagramPost } from '../data/bakeryData';
 import {
   BLOG_CATEGORIES,
+  getEffectiveBlogCoverImage,
   INITIAL_ATELIER_BLOG_POSTS,
   type AtelierBlogEntry,
   type BlogCategory,
@@ -219,9 +220,9 @@ export function InstagramGallery() {
                     className="w-full text-left p-4 sm:px-6 sm:py-5 flex items-center gap-4 sm:gap-5 hover:bg-white transition-colors group cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3A5A40]"
                   >
                     <div className="w-20 h-16 sm:w-24 sm:h-16 rounded-lg overflow-hidden bg-[#EFECE6] border border-[#E7E5E0] shrink-0">
-                      {post.coverImage ? (
+                      {getEffectiveBlogCoverImage(post) ? (
                         <SafeImage
-                          src={post.coverImage}
+                          src={getEffectiveBlogCoverImage(post)}
                           alt={post.title}
                           fallbackLabel={post.title}
                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
@@ -375,10 +376,10 @@ export function InstagramGallery() {
                 )}
               </div>
 
-              {activeBlogPost.coverImage && (
+              {getEffectiveBlogCoverImage(activeBlogPost) && (
                 <div className="rounded-xl overflow-hidden border border-[#E7E5E0] bg-white max-h-[380px]">
                   <SafeImage
-                    src={activeBlogPost.coverImage}
+                    src={getEffectiveBlogCoverImage(activeBlogPost)}
                     alt={activeBlogPost.title}
                     fallbackLabel={activeBlogPost.title}
                     className="w-full h-full max-h-[380px] object-cover"

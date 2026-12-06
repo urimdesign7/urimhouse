@@ -49,7 +49,11 @@ export interface InstagramPost {
   url: string;
 }
 
-export type ClassTypeOption = '원데이 클래스 (개인/지인)' | '쌀 베이킹 과정' | '쌀 구움과자 과정';
+export type ClassTypeOption =
+  | '원데이 클래스 (개인/지인)'
+  | '쌀 베이킹 과정'
+  | '쌀 구움과자 과정'
+  | '출장 클래스';
 
 export type ClassInquiryStatus = '문의 완료' | '일정 조율 중' | '수업 확정' | '수강 완료' | '취소';
 

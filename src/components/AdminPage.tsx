@@ -120,13 +120,14 @@ const CLASS_TYPES: ClassTypeOption[] = [
   '원데이 클래스 (개인/지인)',
   '쌀 베이킹 과정',
   '쌀 구움과자 과정',
+  '출장 클래스',
 ];
 
 const GROUP_OPTIONS = [
   '1인 프라이빗 클래스',
   '2인 동반 클래스',
   '3~4인 소그룹 클래스',
-  '단체 출장 클래스',
+  '단체',
   '창업 · 심화 과정 상담',
   '맞춤 케이크 · 주문 이관',
 ];
@@ -1843,6 +1844,9 @@ export function AdminPage({ onBackToStorefront }: AdminPageProps) {
                             onChange={(e) => setEditGroupSize(e.target.value)}
                             className="w-full px-3 py-2 text-sm bg-[#FAF9F6] border border-[#E7E5E0] rounded-lg"
                           >
+                            {editGroupSize && !GROUP_OPTIONS.includes(editGroupSize) && (
+                              <option value={editGroupSize}>{editGroupSize}</option>
+                            )}
                             {GROUP_OPTIONS.map((g) => (
                               <option key={g} value={g}>
                                 {g}

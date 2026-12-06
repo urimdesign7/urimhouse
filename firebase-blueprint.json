@@ -96,7 +96,7 @@
         },
         "classType": {
           "type": "string",
-          "enum": ["원데이 클래스 (개인/지인)", "쌀 베이킹 과정", "쌀 구움과자 과정"]
+          "enum": ["원데이 클래스 (개인/지인)", "쌀 베이킹 과정", "쌀 구움과자 과정", "출장 클래스"]
         },
         "preferredDate": {
           "type": "string",
@@ -321,6 +321,10 @@
           "type": "string",
           "maxLength": 500
         },
+        "uploadedImage": {
+          "type": "string",
+          "maxLength": 500
+        },
         "authorName": {
           "type": "string",
           "minLength": 1,
@@ -439,6 +443,37 @@
         "deviceType",
         "createdAt"
       ]
+    },
+    "BlogMedia": {
+      "title": "BlogMedia",
+      "description": "Compressed image data uploaded by studio admins for AtelierBlogPost entries.",
+      "type": "object",
+      "properties": {
+        "dataUrl": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 200000
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": ["image/jpeg", "image/webp", "image/png"]
+        },
+        "fileName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["dataUrl", "mimeType", "fileName", "authorUid", "createdAt"]
     }
   },
   "firestore": {
@@ -465,6 +500,10 @@
     "/blogPosts/{postId}": {
       "schema": { "$ref": "#/entities/AtelierBlogPost" },
       "description": "Atelier daily journal blog entries; published posts are publicly readable while drafts and all writes are restricted to studio admins."
+    },
+    "/blogMedia/{mediaId}": {
+      "schema": { "$ref": "#/entities/BlogMedia" },
+      "description": "Uploaded compressed images referenced by blogPosts; individually readable by exact ID, list/create/delete restricted to admins."
     },
     "/siteVisits/{visitId}": {
       "schema": { "$ref": "#/entities/SiteVisit" },

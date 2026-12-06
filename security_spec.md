@@ -25,6 +25,9 @@
 7. **SiteVisit (`/siteVisits/{visitId}`)**:
    - Privacy-safe storefront visit and traffic referrer logs (`visitDate`, `visitMonth`, `sourceCategory`, `referrerHost`, `referrerUrl`, `utmSource`, `utmMedium`, `utmCampaign`, `landingPath`, `deviceType`, `createdAt`). Contains zero PII.
    - Publicly append-only on `create` with strict schema/size/enum bounds and server-enforced `createdAt == request.time`. Updates are completely disabled (`allow update: if false;`), and all reads (`get`, `list`) and deletions (`delete`) are strictly restricted to `isAdmin()`.
+8. **BlogMedia (`/blogMedia/{mediaId}`)**:
+   - Compressed uploaded images (`dataUrl`, `mimeType`, `fileName`, `authorUid`, `createdAt`) referenced by `/blogPosts/{postId}`.
+   - Only exact-ID `get` is publicly allowed so published posts render cleanly; `list`, `create` (`authorUid == request.auth.uid`, valid `data:image/(jpeg|webp|png);base64,...`), and `delete` are strictly restricted to `isAdmin()`, and `update` is disabled (`allow update: if false;`).
 
 ## 2. Adversarial "Dirty Dozen" Payloads (Expected: PERMISSION_DENIED)
 1. **Unauthenticated Inquiry Create**: Create `/classInquiries/inq1` with `request.auth == null`.

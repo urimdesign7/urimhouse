@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   Calendar,
   Check,
@@ -6,6 +6,7 @@ import {
   Eye,
   EyeOff,
   Feather,
+  ImagePlus,
   LayoutGrid,
   List,
   Plus,
@@ -26,16 +27,18 @@ import {
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
-import { clampString, db, handleFirestoreError, OperationType } from '../firebase';
+import { auth, clampString, db, handleFirestoreError, OperationType } from '../firebase';
 import {
   BLOG_CATEGORIES,
   BLOG_IMAGE_PRESETS,
+  getEffectiveBlogCoverImage,
   INITIAL_ATELIER_BLOG_POSTS,
   type AtelierBlogEntry,
   type BlogCategory,
 } from '../data/atelierBlogData';
-import { SafeImage } from './SafeImage';
+import { primeBlogMediaCache, SafeImage } from './SafeImage';
 import { BlogContentRenderer } from './BlogContentRenderer';
+import { compressImageFile, type CompressedImageResult } from '../utils/imageUpload';
 
 interface AtelierBlogTabProps {
   onNotifySuccess: (msg: string) => void;
@@ -65,6 +68,7 @@ function buildBlogFields(entry: AtelierBlogEntry) {
     summary: clampString(entry.summary || '', 300),
     content: clampString(entry.content, 15000),
     coverImage: clampString(entry.coverImage || '', 500),
+    uploadedImage: clampString(entry.uploadedImage || '', 500),
     authorName: clampString(entry.authorName || '우림하우스 공방', 60) || '우림하우스 공방',
     publishedDate: safeDate,
     isPublished: Boolean(entry.isPublished),
@@ -87,6 +91,8 @@ export function AtelierBlogTab({
   const [selectedPost, setSelectedPost] = useState<AtelierBlogEntry | null>(null);
   const [editingPost, setEditingPost] = useState<AtelierBlogEntry | null>(null);
   const [isNewPost, setIsNewPost] = useState(false);
+  const [pendingUpload, setPendingUpload] = useState<CompressedImageResult | null>(null);
+  const [processingImage, setProcessingImage] = useState(false);
   const [saving, setSaving] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
@@ -121,6 +127,7 @@ export function AtelierBlogTab({
       if (e.key === 'Escape') {
         if (editingPost) {
           setEditingPost(null);
+          setPendingUpload(null);
         } else if (selectedPost) {
           setSelectedPost(null);
           setConfirmDeleteId(null);
@@ -187,8 +194,14 @@ export function AtelierBlogTab({
     await batch.commit();
   };
 
+  const closeEditor = () => {
+    setEditingPost(null);
+    setPendingUpload(null);
+  };
+
   const openNewForm = () => {
     setIsNewPost(true);
+    setPendingUpload(null);
     setEditingPost({
       id: `blog-${Date.now()}`,
       title: '',
@@ -196,6 +209,7 @@ export function AtelierBlogTab({
       summary: '',
       content: '# 오늘의 공방 기록\n\n',
       coverImage: BLOG_IMAGE_PRESETS[0]?.value || '',
+      uploadedImage: '',
       authorName: '우림하우스 공방',
       publishedDate: getTodayDateString(),
       isPublished: true,
@@ -205,7 +219,33 @@ export function AtelierBlogTab({
 
   const openEditForm = (entry: AtelierBlogEntry) => {
     setIsNewPost(false);
-    setEditingPost({ ...entry });
+    setPendingUpload(null);
+    setEditingPost({ ...entry, uploadedImage: entry.uploadedImage || '' });
+  };
+
+  const handleImageFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setProcessingImage(true);
+    try {
+      const compressed = await compressImageFile(file);
+      setPendingUpload(compressed);
+    } catch (error) {
+      onNotifyError(
+        error instanceof Error ? error.message : '이미지 파일을 처리하지 못했습니다.'
+      );
+    } finally {
+      setProcessingImage(false);
+    }
+  };
+
+  const handleRemoveUploadedImage = () => {
+    setPendingUpload(null);
+    if (editingPost) {
+      setEditingPost({ ...editingPost, uploadedImage: '' });
+    }
   };
 
   const handleSavePost = async (e: FormEvent) => {
@@ -221,18 +261,44 @@ export function AtelierBlogTab({
 
     const rawId = (editingPost.id || `blog-${Date.now()}`).trim();
     const safeId = VALID_ID_REGEX.test(rawId) ? rawId : `blog-${Date.now()}`;
-    const prepared: AtelierBlogEntry = {
-      ...editingPost,
-      id: safeId,
-      title: cleanTitle,
-      content: cleanContent,
-      summary:
-        clampString(editingPost.summary, 300) ||
-        clampString(cleanContent.replace(/^#+\s*/gm, '').replace(/\n+/g, ' '), 140),
-    };
 
     setSaving(true);
     try {
+      let finalUploadedImage = clampString(editingPost.uploadedImage || '', 500);
+      if (pendingUpload) {
+        const uid = auth.currentUser?.uid;
+        if (!uid) {
+          onNotifyError('이미지 업로드를 위해 다시 로그인해 주세요.');
+          return;
+        }
+        const mediaId = `bm_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        const mediaPath = `blogMedia/${mediaId}`;
+        try {
+          await setDoc(doc(db, 'blogMedia', mediaId), {
+            dataUrl: pendingUpload.dataUrl,
+            mimeType: pendingUpload.mimeType,
+            fileName: clampString(pendingUpload.fileName, 120),
+            authorUid: uid,
+            createdAt: serverTimestamp(),
+          });
+          primeBlogMediaCache(mediaId, pendingUpload.dataUrl);
+          finalUploadedImage = `media://${mediaId}`;
+        } catch (mediaErr) {
+          handleFirestoreError(mediaErr, OperationType.WRITE, mediaPath);
+        }
+      }
+
+      const prepared: AtelierBlogEntry = {
+        ...editingPost,
+        id: safeId,
+        title: cleanTitle,
+        content: cleanContent,
+        uploadedImage: finalUploadedImage,
+        summary:
+          clampString(editingPost.summary, 300) ||
+          clampString(cleanContent.replace(/^#+\s*/gm, '').replace(/\n+/g, ' '), 140),
+      };
+
       if (!hasSeededInDb) {
         const overrides = new Map<string, AtelierBlogEntry>();
         overrides.set(safeId, prepared);
@@ -254,7 +320,7 @@ export function AtelierBlogTab({
         }
       }
 
-      setEditingPost(null);
+      closeEditor();
       if (selectedPost && selectedPost.id === safeId) {
         setSelectedPost(prepared);
       }
@@ -440,9 +506,9 @@ export function AtelierBlogTab({
                 className="flex items-start sm:items-center gap-4 flex-1 min-w-0 text-left cursor-pointer"
               >
                 <div className="w-20 h-16 rounded-lg overflow-hidden bg-[#F3F1EC] shrink-0 border border-[#E7E5E0]">
-                  {post.coverImage ? (
+                  {getEffectiveBlogCoverImage(post) ? (
                     <SafeImage
-                      src={post.coverImage}
+                      src={getEffectiveBlogCoverImage(post)}
                       alt={post.title}
                       className="w-full h-full object-cover"
                     />
@@ -515,9 +581,9 @@ export function AtelierBlogTab({
                 className="text-left group cursor-pointer flex-1 flex flex-col"
               >
                 <div className="aspect-[16/10] w-full bg-[#F3F1EC] overflow-hidden relative border-b border-[#E7E5E0]">
-                  {post.coverImage ? (
+                  {getEffectiveBlogCoverImage(post) ? (
                     <SafeImage
-                      src={post.coverImage}
+                      src={getEffectiveBlogCoverImage(post)}
                       alt={post.title}
                       className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                     />
@@ -632,10 +698,10 @@ export function AtelierBlogTab({
                 )}
               </div>
 
-              {selectedPost.coverImage && (
+              {getEffectiveBlogCoverImage(selectedPost) && (
                 <div className="rounded-xl overflow-hidden border border-[#E7E5E0] bg-white max-h-[380px]">
                   <SafeImage
-                    src={selectedPost.coverImage}
+                    src={getEffectiveBlogCoverImage(selectedPost)}
                     alt={selectedPost.title}
                     className="w-full h-full max-h-[380px] object-cover"
                   />
@@ -716,7 +782,7 @@ export function AtelierBlogTab({
           role="dialog"
           aria-modal="true"
           aria-labelledby="blog-editor-title"
-          onClick={() => setEditingPost(null)}
+          onClick={closeEditor}
         >
           <div
             className="bg-[#FAF9F6] border border-[#E7E5E0] rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-xl"
@@ -731,7 +797,7 @@ export function AtelierBlogTab({
               </h2>
               <button
                 type="button"
-                onClick={() => setEditingPost(null)}
+                onClick={closeEditor}
                 aria-label="편집기 닫기"
                 className="p-2 rounded-lg text-[#57534E] hover:bg-[#F3F1EC] cursor-pointer"
               >
@@ -845,6 +911,92 @@ export function AtelierBlogTab({
               </div>
 
               <div>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label className="block text-xs font-medium text-[#1C1917]">
+                    이미지 업로드 (선택)
+                  </label>
+                  <span className="text-[11px] font-medium text-[#3A5A40]">
+                    {pendingUpload || editingPost.uploadedImage
+                      ? '업로드 이미지 우선 적용 중'
+                      : '업로드 없음 · 대표 이미지 적용'}
+                  </span>
+                </div>
+
+                <div className="bg-white border border-[#E7E5E0] rounded-lg p-3.5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <label className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#1C1917] bg-[#F3F1EC] hover:bg-[#E7E5E0] border border-[#D6D3D1] rounded-lg cursor-pointer transition-colors">
+                      <ImagePlus className="w-3.5 h-3.5 text-[#3A5A40]" aria-hidden="true" />
+                      <span>
+                        {processingImage
+                          ? '이미지 최적화 중...'
+                          : pendingUpload || editingPost.uploadedImage
+                            ? '다른 이미지로 변경'
+                            : '내 기기에서 이미지 업로드'}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/*"
+                        disabled={processingImage || saving}
+                        onChange={(e) => void handleImageFileChange(e)}
+                        className="sr-only"
+                      />
+                    </label>
+
+                    {(pendingUpload || editingPost.uploadedImage) && (
+                      <button
+                        type="button"
+                        onClick={handleRemoveUploadedImage}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#991B1B] bg-[#FEF2F2] hover:bg-[#FEE2E2] rounded-lg cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>업로드 이미지 제거</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {pendingUpload ? (
+                    <div className="flex items-center gap-3 pt-1">
+                      <div className="w-24 h-16 rounded-md overflow-hidden border border-[#E7E5E0] bg-[#F3F1EC] shrink-0">
+                        <img
+                          src={pendingUpload.dataUrl}
+                          alt="업로드 미리보기"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="min-w-0 text-xs space-y-0.5">
+                        <p className="font-medium text-[#1C1917] truncate">
+                          {pendingUpload.fileName}
+                        </p>
+                        <p className="text-[11px] text-[#57534E] tabular-nums">
+                          약 {Math.max(1, Math.round(pendingUpload.byteSize / 1024))}KB로 최적화됨 · 저장 시 글에 반영됩니다.
+                        </p>
+                      </div>
+                    </div>
+                  ) : editingPost.uploadedImage ? (
+                    <div className="flex items-center gap-3 pt-1">
+                      <div className="w-24 h-16 rounded-md overflow-hidden border border-[#E7E5E0] bg-[#F3F1EC] shrink-0">
+                        <SafeImage
+                          src={editingPost.uploadedImage}
+                          alt="등록된 업로드 이미지"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="min-w-0 text-xs space-y-0.5">
+                        <p className="font-medium text-[#1C1917]">기존 업로드 이미지 유지 중</p>
+                        <p className="text-[11px] text-[#57534E]">
+                          제거하면 위에서 선택한 대표 이미지가 자동으로 사용됩니다.
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-[#78716C] leading-relaxed">
+                      추가로 업로드한 이미지가 있으면 해당 이미지를 사용하고, 비어 있으면 위에서 선택한 대표 이미지를 사용합니다.
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div>
                 <label className="block text-xs font-medium text-[#1C1917] mb-1">
                   한 줄 요약 (카드 미리보기용)
                 </label>
@@ -889,7 +1041,7 @@ export function AtelierBlogTab({
               <div className="pt-4 border-t border-[#E7E5E0] flex justify-end gap-3">
                 <button
                   type="button"
-                  onClick={() => setEditingPost(null)}
+                  onClick={closeEditor}
                   className="px-4 py-2.5 text-xs font-medium text-[#57534E] bg-[#F3F1EC] hover:bg-[#E7E5E0] rounded-lg cursor-pointer"
                 >
                   취소

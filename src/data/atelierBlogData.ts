@@ -9,10 +9,18 @@ export interface AtelierBlogEntry {
   summary: string;
   content: string;
   coverImage: string;
+  uploadedImage?: string;
   authorName: string;
   publishedDate: string;
   isPublished: boolean;
   sortOrder: number;
+}
+
+export function getEffectiveBlogCoverImage(
+  entry: Pick<AtelierBlogEntry, 'coverImage' | 'uploadedImage'>
+): string {
+  const uploaded = (entry.uploadedImage || '').trim();
+  return uploaded || entry.coverImage || '';
 }
 
 export const BLOG_CATEGORIES: BlogCategory[] = [

@@ -22,7 +22,7 @@ const GROUP_OPTIONS = [
   '1인 프라이빗 클래스',
   '2인 동반 클래스',
   '3~4인 소그룹 클래스',
-  '단체 출장 클래스',
+  '단체',
   '창업 · 심화 과정 상담',
 ];
 
@@ -449,12 +449,13 @@ export function OrderReservationSection({
                 <span className="block text-sm font-medium text-[#1C1917] mb-2">
                   희망 클래스 형태
                 </span>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {(
                     [
                       '원데이 클래스 (개인/지인)',
                       '쌀 베이킹 과정',
                       '쌀 구움과자 과정',
+                      '출장 클래스',
                     ] as const
                   ).map((method) => {
                     const active = classType === method;
