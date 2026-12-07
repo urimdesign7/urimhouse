@@ -219,6 +219,7 @@ export function AdminPage({ onBackToStorefront }: AdminPageProps) {
   } = useAuth();
 
   const [activeTab, setActiveTab] = useState<AdminTab>('inquiries');
+  const [recipesCount, setRecipesCount] = useState(INITIAL_RECIPE_BOOK.length);
   const [blogPostsCount, setBlogPostsCount] = useState(INITIAL_ATELIER_BLOG_POSTS.length);
   const [siteVisitsCount, setSiteVisitsCount] = useState<number | null>(null);
   const [statusFeedback, setStatusFeedback] = useState<string | null>(null);
@@ -358,12 +359,22 @@ export function AdminPage({ onBackToStorefront }: AdminPageProps) {
         }
       );
 
-      void getCountFromServer(collection(db, 'siteVisits'))
-        .then((snap) => {
-          setSiteVisitsCount(snap.data().count);
+      void Promise.all([
+        getCountFromServer(collection(db, 'siteVisits')),
+        getCountFromServer(collection(db, 'recipes')),
+        getCountFromServer(collection(db, 'blogPosts')),
+      ])
+        .then(([visitsSnap, recipesSnap, blogSnap]) => {
+          setSiteVisitsCount(visitsSnap.data().count);
+          if (recipesSnap.data().count > 0) {
+            setRecipesCount(recipesSnap.data().count);
+          }
+          if (blogSnap.data().count > 0) {
+            setBlogPostsCount(blogSnap.data().count);
+          }
         })
         .catch(() => {
-          // Detailed error surfaced if admin opens TrafficStatsTab
+          // Detailed error surfaced if admin opens individual tabs
         });
 
       return () => {
@@ -1364,7 +1375,9 @@ export function AdminPage({ onBackToStorefront }: AdminPageProps) {
                 <Package className="w-4 h-4" aria-hidden="true" />
                 <span>메뉴 카탈로그</span>
               </span>
-              <span className="text-xs tabular-nums opacity-80">{products.length}</span>
+              <span className="text-xs tabular-nums opacity-80">
+                {products.length > 0 ? products.length : BAKERY_PRODUCTS.length}
+              </span>
             </button>
 
             <button
@@ -1381,7 +1394,7 @@ export function AdminPage({ onBackToStorefront }: AdminPageProps) {
                 <span>레시피 북</span>
               </span>
               <span className="text-xs tabular-nums opacity-80">
-                {INITIAL_RECIPE_BOOK.length}
+                {recipesCount}
               </span>
             </button>
 
@@ -2608,6 +2621,7 @@ export function AdminPage({ onBackToStorefront }: AdminPageProps) {
             <RecipeBookTab
               onNotifySuccess={notifySuccess}
               onNotifyError={notifyError}
+              onCountChange={setRecipesCount}
             />
           )}
 

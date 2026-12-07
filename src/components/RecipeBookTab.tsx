@@ -32,6 +32,7 @@ import { SafeImage } from './SafeImage';
 interface RecipeBookTabProps {
   onNotifySuccess: (msg: string) => void;
   onNotifyError: (msg: string) => void;
+  onCountChange?: (count: number) => void;
 }
 
 interface FirestoreRecipe extends RecipeBookEntry {
@@ -127,7 +128,11 @@ function RecipeContentRenderer({ content }: { content: string }) {
   );
 }
 
-export function RecipeBookTab({ onNotifySuccess, onNotifyError }: RecipeBookTabProps) {
+export function RecipeBookTab({
+  onNotifySuccess,
+  onNotifyError,
+  onCountChange,
+}: RecipeBookTabProps) {
   const [firestoreRecipes, setFirestoreRecipes] = useState<FirestoreRecipe[]>([]);
   const [loading, setLoading] = useState(true);
   const [seeding, setSeeding] = useState(false);
@@ -181,6 +186,10 @@ export function RecipeBookTab({ onNotifySuccess, onNotifyError }: RecipeBookTabP
   const activeRecipes: RecipeBookEntry[] = hasSeededInDb
     ? firestoreRecipes
     : INITIAL_RECIPE_BOOK;
+
+  useEffect(() => {
+    onCountChange?.(activeRecipes.length);
+  }, [activeRecipes.length, onCountChange]);
 
   const filteredRecipes = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -335,7 +344,7 @@ export function RecipeBookTab({ onNotifySuccess, onNotifyError }: RecipeBookTabP
               className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-medium text-[#1C1917] bg-[#F3F1EC] hover:bg-[#E7E5E0] border border-[#D6D3D1] rounded-lg transition-colors cursor-pointer"
             >
               <Database className="w-3.5 h-3.5 text-[#3A5A40]" aria-hidden="true" />
-              <span>{seeding ? '저장 중...' : '노션 레시피 16종 DB 저장'}</span>
+              <span>{seeding ? '저장 중...' : `노션 레시피 ${INITIAL_RECIPE_BOOK.length}종 DB 저장`}</span>
             </button>
           )}
           <button
